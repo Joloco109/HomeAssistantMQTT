@@ -13,7 +13,7 @@ void HomeAssistantMQTT::setCallback(CallbackFunction f)
   cb_callback = f;
 }
 
-void HomeAssistantMQTT::begin(WiFiClient* wifiClient, const char* server, const uint16_t port)
+void HomeAssistantMQTT::begin(Client* client, uint8_t* address, const uint16_t port)
 {
   int ln = Manufacturer.length() + DeviceName.length() + 8;
   MqttStateTopic = new char[ln];
@@ -28,7 +28,29 @@ void HomeAssistantMQTT::begin(WiFiClient* wifiClient, const char* server, const 
   Serial.println("\"");
 #endif
 
-  mqttClient = new PubSubClient(*wifiClient);
+  mqttClient = new PubSubClient(*client);
+  mqttClient->setBufferSize(1024);
+  mqttClient->setServer(address, port);
+  mqttClient->setCallback(std::bind(&HomeAssistantMQTT::MqttCallback, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+  mqttClient->setKeepAlive(5);
+}
+
+void HomeAssistantMQTT::begin(Client* client, const char* server, const uint16_t port)
+{
+  int ln = Manufacturer.length() + DeviceName.length() + 8;
+  MqttStateTopic = new char[ln];
+  strcpy(MqttStateTopic, Manufacturer.c_str());
+  strcat(MqttStateTopic, "/");
+  strcat(MqttStateTopic, DeviceName.c_str());
+  strcat(MqttStateTopic, "/state");
+
+#ifdef DEBUG
+  Serial.print("MqttStateTopic: \"");
+  Serial.print(MqttStateTopic);
+  Serial.println("\"");
+#endif
+
+  mqttClient = new PubSubClient(*client);
   mqttClient->setBufferSize(1024);
   mqttClient->setServer(server, port);
   mqttClient->setCallback(std::bind(&HomeAssistantMQTT::MqttCallback, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
